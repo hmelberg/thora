@@ -37,3 +37,6 @@ r/tquery/src/*.so
 
 # Local-only data
 .claude/
+
+# Netlify CLI link (site id, per-machine)
+.netlify/
