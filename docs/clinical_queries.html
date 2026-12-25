@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tquery — Clinical temporal queries</title>
+<style>
+  :root {
+    --ground: #FBFBF8;
+    --ink: #22302C;
+    --muted: #5C6B66;
+    --accent: #0B6E5D;
+    --accent-soft: #E3F0EC;
+    --trap: #7A5200;
+    --trap-bg: #FBF2DE;
+    --code-bg: #EFF3F1;
+    --line: #DCE4E0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #121816;
+      --ink: #DCE5E1;
+      --muted: #8FA09A;
+      --accent: #4CC9AE;
+      --accent-soft: #173B33;
+      --trap: #E3B341;
+      --trap-bg: #2A2213;
+      --code-bg: #1B2420;
+      --line: #26332E;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ground: #121816;
+    --ink: #DCE5E1;
+    --muted: #8FA09A;
+    --accent: #4CC9AE;
+    --accent-soft: #173B33;
+    --trap: #E3B341;
+    --trap-bg: #2A2213;
+    --code-bg: #1B2420;
+    --line: #26332E;
+  }
+  :root[data-theme="light"] {
+    --ground: #FBFBF8;
+    --ink: #22302C;
+    --muted: #5C6B66;
+    --accent: #0B6E5D;
+    --accent-soft: #E3F0EC;
+    --trap: #7A5200;
+    --trap-bg: #FBF2DE;
+    --code-bg: #EFF3F1;
+    --line: #DCE4E0;
+  }
+  html { background: var(--ground); }
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif;
+    line-height: 1.55;
+    margin: 0;
+    padding: 2.5rem 1.25rem 5rem;
+  }
+  main { max-width: 46rem; margin: 0 auto; }
+  header.doc { margin-bottom: 2.5rem; }
+  .eyebrow {
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 600;
+    margin: 0 0 0.5rem;
+  }
+  h1 {
+    font-size: 1.9rem;
+    line-height: 1.2;
+    margin: 0 0 0.6rem;
+    text-wrap: balance;
+    font-weight: 600;
+  }
+  .lede { color: var(--muted); margin: 0; max-width: 42rem; }
+  h2 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin: 3rem 0 0.25rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--line);
+    text-wrap: balance;
+  }
+  .section-intro { color: var(--muted); margin: 0 0 1.4rem; font-size: 0.95rem; }
+  code, pre {
+    font-family: "SF Mono", "Cascadia Code", ui-monospace, Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+  /* reading rules */
+  .rules {
+    background: var(--accent-soft);
+    border-radius: 8px;
+    padding: 1.1rem 1.3rem;
+    margin: 1.75rem 0 0;
+  }
+  .rules h2 { border: 0; margin: 0 0 0.75rem; padding: 0; font-size: 1.05rem; }
+  .rules ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.55rem; }
+  .rules li { display: grid; grid-template-columns: 2.4rem 1fr; gap: 0.6rem; font-size: 0.92rem; }
+  .rules .rid { font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .rules code { background: transparent; padding: 0; font-size: 0.88em; }
+  /* entries */
+  .entry { margin: 0 0 1.6rem; }
+  .words { margin: 0 0 0.35rem; font-weight: 600; }
+  .qbox {
+    background: var(--code-bg);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 6px 6px 0;
+    padding: 0.55rem 0.9rem;
+    margin: 0;
+    overflow-x: auto;
+  }
+  .qbox code { font-size: 0.92rem; }
+  .note { margin: 0.35rem 0 0; color: var(--muted); font-size: 0.9rem; }
+  .note code { background: var(--code-bg); padding: 0.05em 0.3em; border-radius: 4px; font-size: 0.88em; }
+  .note.trap { color: var(--trap); }
+  .rref {
+    display: inline-block;
+    background: var(--trap-bg);
+    color: var(--trap);
+    font-weight: 700;
+    font-size: 0.72rem;
+    padding: 0.05rem 0.45rem;
+    border-radius: 999px;
+    margin-right: 0.35rem;
+    letter-spacing: 0.04em;
+  }
+  .note:not(.trap) .rref { background: var(--accent-soft); color: var(--accent); }
+  footer.doc {
+    margin-top: 3.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+  footer.doc pre {
+    background: var(--code-bg);
+    border-radius: 6px;
+    padding: 0.7rem 0.9rem;
+    overflow-x: auto;
+    font-size: 0.88rem;
+  }
+  a { color: var(--accent); }
+  a:focus-visible, code:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+
+</head>
+<body>
+<main>
+<header class="doc">
+  <p class="eyebrow">tquery v0.2.6 · reference</p>
+  <h1>Clinical temporal queries, in words and in tquery</h1>
+  <p class="lede">A catalog of questions epidemiologists and clinicians actually ask of
+  event-level register data — diagnoses, dispensings, procedures with dates — and how each
+  one is written in the tquery language. Every expression on this page has been parsed and
+  evaluated against the reference implementation. Codes are illustrative (ICD-10, ATC,
+  NCSP-style); substitute your own.</p>
+</header>
+
+<section class="rules" aria-labelledby="rules-h">
+  <h2 id="rules-h">Eight rules for reading any query</h2>
+  <ol>
+    <li><span class="rid">R1</span><span>A query selects <em>persons</em> (<code>result.pids</code>) and marks the <em>rows</em> that made them qualify. Read every example below as "select the persons for whom …".</span></li>
+    <li><span class="rid">R2</span><span><code>X before Y</code> compares <em>first X</em> against <em>first Y</em>. For the existential reading ("some X preceded some Y") write <code>any X before any Y</code>. <code>simultaneously</code> is already existential: any shared date counts.</span></li>
+    <li><span class="rid">R3</span><span>Day windows are closed intervals. <code>inside 30 days after Y</code> spans day 0 (same date) through day 30; <code>inside 7 to 30 days after Y</code> sets both bounds; <code>around</code> is symmetric unless you sign the bounds.</span></li>
+    <li><span class="rid">R4</span><span>Self-exclusion: a row is never its own reference. <code>K50 inside 5 days after K50</code> needs two distinct events — but a <em>different</em> event on the same date does count.</span></li>
+    <li><span class="rid">R5</span><span>Explicit zero: persons with <em>no</em> matching events are included only when you write a literal 0 (<code>0-2 of</code>, <code>exactly 0 of</code>). <code>max 2 of X</code> still requires at least one X.</span></li>
+    <li><span class="rid">R6</span><span>Anchored aggregates over an empty window: <code>count</code>/<code>sum</code> evaluate to 0; <code>mean</code>, <code>range</code> and friends have no value and fail. The anchor row belongs to its own window (aggregates are the exception to R4).</span></li>
+    <li><span class="rid">R7</span><span>Precedence: <code>before</code>/<code>after</code> bind tighter than <code>and</code>/<code>or</code>, so <code>A and B before C</code> means <code>A and (B before C)</code>. Count prefixes bind loosest: <code>min 2 of X inside … after Y</code> counts the X-rows inside the window. Parenthesize whenever you hesitate.</span></li>
+    <li><span class="rid">R8</span><span><code>after every Y</code> makes the condition per-reference: it must hold in the window of <em>each</em> Y separately, and a person with no Y fails (no vacuous pass).</span></li>
+  </ol>
+</section>
+
+<h2>1 · Case definitions and counting codes</h2>
+<p class="section-intro">The building blocks: has the person ever had a code, how many times, and how strictly do we require confirmation.</p>
+
+<div class="entry">
+  <p class="words">Ever diagnosed with Crohn's disease.</p>
+  <pre class="qbox"><code class="q">K50</code></pre>
+</div>
+
+<div class="entry">
+  <p class="words">Any inflammatory bowel disease code — Crohn's or ulcerative colitis.</p>
+  <pre class="qbox"><code class="q">K50, K51</code></pre>
+  <p class="note">A comma inside a code list means <em>or</em>. <code>K50 or K51</code> is equivalent.</p>
+</div>
+
+<div class="entry">
+  <p class="words">Any code in the K50 block, including subcodes (K50.0, K50.1, …).</p>
+  <pre class="qbox"><code class="q">K50*</code></pre>
+</div>
+
+<div class="entry">
+  <p class="words">Any code in the range K50 through K52 (Crohn's, colitis, other noninfective enteritis).</p>
+  <pre class="qbox"><code class="q">K50-K52</code></pre>
+</div>
+
+<div class="entry">
+  <p class="words">At least two Crohn codes ever — a common confirmation requirement.</p>
+  <pre class="qbox"><code class="q">min 2 of K50</code></pre>
+</div>
+
+<div class="entry">
+  <p class="words">Exactly one Crohn code — single-mention persons, e.g. to study probable rule-outs.</p>
+  <pre class="qbox"><code class="q">exactly 1 of K50</code></pre>
+</div>
+
+<div class="entry">
+  <p class="words">Between one and three Crohn codes.</p>
+  <pre class="qbox"><code class="q">1-3 of K50</code></pre>
+</div>
+
+<div class="entry">
+  <p class="words">At most three Crohn codes, <em>counting persons with none</em>.</p>
+  <pre class="qbox"><code class="q">0-3 of K50</code></pre>
+  <p class="note trap"><span class="rref">R5</span>The written 0 is what pulls in the zero-count persons. <code>max 3 of K50</code> looks similar but requires at least one K50.</p>
+</div>
+
+<div class="entry">
+  <p class="words">Never diagnosed with Crohn's disease.</p>
+  <pre class="qbox"><code class="q">not K50</code></pre>
+  <p class="note"><code>exactly 0 of K50</code> is the same set, stated as a count.</p>
+</div>
+
+<div class="entry">
+  <p class="words">Two Crohn codes at least 30 days apart — a robust case definition that ignores duplicate coding within one episode.</p>
+  <pre class="qbox"><code class="q">K50 inside 30 to 3650 days after K50</code></pre>
+  <p class="note trap"><span class="rref">R4</span>Safe against self-matching: a row never confirms itself, so this genuinely requires two distinct events 30+ days apart.</p>
+</div>
+
+<div class="entry">
+  <p class="words">A Crohn code recorded specifically in the primary-diagnosis column.</p>
+  <pre class="qbox"><code class="q">K50 in icd</code></pre>
+  <p class="note"><code>in</code> restricts the search to named columns: <code>C10* in atc</code>, or a column slice such as <code>K50 in icd1:icd10</code>.</p>
+</div>
+
+<h2>2 · Order of events</h2>
+<p class="section-intro">Which came first — and be precise about whether you mean the first occurrences or any occurrences.</p>
+
+<div class="entry">
+  <p class="words">Crohn's diagnosed before ulcerative colitis — the conditions <em>presented</em> in that order.</p>
+  <pre class="qbox"><code class="q">K50 before K51</code></pre>
+  <p class="note trap"><span class="rref">R2</span>This compares the <em>first</em> K50 with the <em>first</em> K51. A person whose colitis came first but who later had another K50 does <em>not</em> match.</p>
+</div>
+
+<div class="entry">
+  <p class="words">Some Crohn code preceded some later colitis code — order exists somewhere in the history.</p>
+  <pre class="qbox"><code class="q">any K50 before any K51</code></pre>
+  <p class="note"><span class="rref">R2</span>The existential reading: earliest K50 before latest K51.</p>
+</div>
+
+<div class="entry">
+  <p class="words">Every Crohn code preceded the first colitis code — the Crohn phase was entirely over before colitis appeared.</p>
+  <pre class="qbox"><code class="q">every K50 before K51</code></pre>
+</div>
+
+<div class="entry">
+  <p class="words">All Crohn codes came after all colitis codes — a clean sequence with no overlap.</p>
+  <pre class="qbox"><code class="q">every K50 after every K51</code></pre>
+</div>
+
+<div class="entry">
+  <p class="words">Crohn's and colitis coded on the same day — e.g. diagnostic uncertainty at one visit.</p>
+  <pre class="qbox"><code class="q">K50 simultaneously K51</code></pre>
+  <p class="note trap"><span class="rref">R2</span>Existential: <em>any</em> shared date matches, not just the first occurrences. Note the asymmetry with <code>before</code>/<code>after</code>.</p>
+</div>
+
+<div class="entry">
+  <p class="words">The second myocardial infarction came after the first stroke.</p>
+  <pre class="qbox"><code class="q">2nd I21 after 1st I63</code></pre>
+  <p class="note">Ordinals pin exact occurrences: <code>1st</code>, <code>2nd</code>, … and <code>-1st</code> for the last.</p>
+</div>
+
+<div class="entry">
+  <p class="words">Colitis did <em>not</em> precede Crohn's — first colitis code, if any, is not before the first Crohn code.</p>
+  <pre class="qbox"><code class="q">not (K51 before K50)</code></pre>
+  <p class="note"><span class="rref">R7</span>Parentheses keep the <code>not</code> on the whole sequence claim.</p>
+</div>
+
+<h2>3 · Incident cases, washout and treatment episodes</h2>
+<p class="section-intro">Separating new disease from old, and new treatment from continuation.</p>
+
+<div class="entry">
+  <p class="words">Crohn's with no colitis history before the first Crohn code — cleaner incident Crohn cohort.</p>
+  <pre class="qbox"><code class="q">K50 and not (K51 before 1st K50)</code></pre>
+</div>
+
+<div class="entry">
+  <p class="words">Statin dispensings that start a treatment episode — no statin in the preceding year.</p>
+  <pre class="qbox"><code class="q">C10AA05 outside 1 to 365 days after C10AA05</code></pre>
+  <p class="note trap"><span class="rref">R1</span>Read the <em>rows</em>: the marked dispensings are the episode starts (the first-ever dispensing always qualifies). The person set is simply everyone with a dispensing.</p>
+</div>
+
+<div class="entry">
+  <p class="words">Started a biologic within the first year after diagnosis — early aggressive treatment.</p>
+  <pre class="qbox"><code class="q">L04AB02 inside 365 days after 1st K50</code></pre>
+</div>
+
+<div class="entry">
+  <p class="words">Washout: no antidepressant dispensed in the year before any infarction.</p>
+  <pre class="qbox"><code class="q">I21 and not (N06A* inside 365 days before I21)</code></pre>
+  <p class="note">The negated window is existential over all infarctions: one antidepressant within a year before <em>any</em> I21 disqualifies.</p>
+</div>
+
+<h2>4 · Time windows around an index event</h2>
+<p class="section-intro">The workhorse of register studies: did something happen within N days after, before, or around an anchor.</p>
+
+<div class="entry">
+  <p class="words">Re-infarction within 30 days — a new MI code 1–30 days after a previous one.</p>
+  <pre class="qbox"><code class="q">I21 inside 1 to 30 days after I21</code></pre>
+  <p class="note trap"><span class="rref">R3</span><span class="rref">R4</span>The lower bound 1 excludes same-day duplicate coding; self-exclusion guarantees two distinct events.</p>
+</div>
+
+<div class="entry">
+  <p class="words">A complication code within 90 days after bowel surgery.</p>
+  <pre class="qbox"><code class="q">T81 inside 90 days after JFB</code></pre>
+  <p class="note"><span class="rref">R3</span>Day 0 is included: a complication coded on the day of surgery counts. Write <code>inside 1 to 90 days after</code> to exclude it.</p>
+</div>
+
+<div class="entry">
+  <p class="words">Attended follow-up 8–12 weeks after the first diagnosis.</p>
+  <pre class="qbox"><code class="q">Z09 inside 56 to 84 days after 1st K50</code></pre>
+</div>
+
+<div class="entry">
+  <p class="words">Stroke within a year before or after an infarction.</p>
+  <pre class="qbox"><code class="q">I63 inside 365 days around I21</code></pre>
+</div>
+
+<div class="entry">
+  <p class="words">On a statin at the time of infarction — dispensed within the 120 days before.</p>
+  <pre class="qbox"><code class="q">C10AA05 inside 120 days before I21</code></pre>
+</div>
+
+<div class="entry">
+  <p class="words">Antibiotics dispensed within a week of surgery, either side.</p>
+  <pre class="qbox"><code class="q">J01* inside 7 days around JFB</code></pre>
+</div>
+
+<div class="entry">
+  <p class="words">Flares not explained by surgery — Crohn codes that fall outside the year after every operation.</p>
+  <pre class="qbox"><code class="q">K50 outside 365 days after JFB</code></pre>
+  <p class="note"><span class="rref">R1</span>Row-level complement: marks the K50 rows outside all such windows; the person must have had surgery to be evaluable.</p>
+</div>
+
+<div class="entry">
+  <p class="words">A Crohn code within 30 days of the person's very first recorded event.</p>
+  <pre class="qbox"><code class="q">K50 inside 30 days</code></pre>
+  <p class="note">With no anchor given, the window is measured from each person's first event.</p>
+</div>
+
+<h2>5 · Event-count windows and spans</h2>
+<p class="section-intro">Sometimes "how soon" is measured in events, not days — the next visit, the last three contacts, the period between first and last flare.</p>
+
+<div class="entry">
+  <p class="words">A colitis code among the three events immediately following an infarction.</p>
+  <pre class="qbox"><code class="q">K51 inside 3 events after I21</code></pre>
+</div>
+
+<div class="entry">
+  <p class="words">The very next recorded event after surgery was a complication.</p>
+  <pre class="qbox"><code class="q">T81 inside 1 event after JFB</code></pre>
+</div>
+
+<div class="entry">
+  <p class="words">A colitis code within two events of an infarction, either side.</p>
+  <pre class="qbox"><code class="q">K51 inside 2 events around I21</code></pre>
+</div>
+
+<div class="entry">
+  <p class="words">A Crohn code among the person's last three recorded events — still active at end of follow-up.</p>
+  <pre class="qbox"><code class="q">K50 inside last 3 events</code></pre>
+</div>
+
+<div class="entry">
+  <p class="words">Steroids dispensed between the first and the last Crohn code — inside the active disease span.</p>
+  <pre class="qbox"><code class="q">H02AB between 1st K50 and -1st K50</code></pre>
+  <p class="note"><code>H02AB inside 1st K50 to -1st K50</code> is the same query; <code>between … and</code> is sugar.</p>
+</div>
+
+<div class="entry">
+  <p class="words">Steroids dispensed outside the active disease span.</p>
+  <pre class="qbox"><code class="q">H02AB outside 1st K50 to -1st K50</code></pre>
+</div>
+
+<div class="entry">
+  <p class="words">A complication within 30 days after discharge, approximating discharge as the operation date plus 7 days.</p>
+  <pre class="qbox"><code class="q">T81 inside 30 days after 1st JFB + 7 days</code></pre>
+  <p class="note">Shifts (<code>+ N days</code> / <code>- N days</code>) apply to single-date anchors such as ordinals.</p>
+</div>
+
+<div class="entry">
+  <p class="words">The first two statin dispensings (rows), e.g. to inspect initiation.</p>
+  <pre class="qbox"><code class="q">first 2 of C10AA05</code></pre>
+  <p class="note"><code>-1st K50</code> marks the last Crohn code; <code>last 2 of K50</code> the final two.</p>
+</div>
+
+<h2>6 · Per-event guarantees</h2>
+<p class="section-intro">Quality-of-care questions are usually universal: did the required action follow <em>every</em> qualifying event?</p>
+
+<div class="entry">
+  <p class="words">Steroids dispensed within 14 days after <em>every</em> Crohn flare code.</p>
+  <pre class="qbox"><code class="q">H02AB inside 14 days after every K50</code></pre>
+  <p class="note trap"><span class="rref">R8</span>Each flare gets its own 14-day window and each must contain a dispensing. Compare <code>… after K50</code>, which asks for one dispensing after <em>some</em> flare.</p>
+</div>
+
+<div class="entry">
+  <p class="words">A monitoring visit within 30 days after every anticoagulant start.</p>
+  <pre class="qbox"><code class="q">Z01 inside 30 days after every B01AA03</code></pre>
+</div>
+
+<div class="entry">
+  <p class="words">Every steroid dispensing occurred within 90 days after some flare — no off-indication use.</p>
+  <pre class="qbox"><code class="q">every H02AB inside 90 days after K50</code></pre>
+  <p class="note">The quantifier can sit on either side: here it is the <em>steroid</em> events that must all be covered.</p>
+</div>
+
+<h2>7 · Doses, labs and cumulative burden</h2>
+<p class="section-intro">Numeric columns — dose, lab value — support comparisons and windowed aggregates.</p>
+
+<div class="entry">
+  <p class="words">Any CRP measurement above 100.</p>
+  <pre class="qbox"><code class="q">crp &gt; 100</code></pre>
+</div>
+
+<div class="entry">
+  <p class="words">Total dispensed dose above 1000 over the whole history.</p>
+  <pre class="qbox"><code class="q">sum(dose) &gt; 1000</code></pre>
+</div>
+
+<div class="entry">
+  <p class="words">Induction intensity: more than 500 dose units within 90 days after the first steroid dispensing.</p>
+  <pre class="qbox"><code class="q">sum(dose) &gt; 500 inside 90 days after 1st H02AB</code></pre>
+  <p class="note"><span class="rref">R6</span>The anchor's own dose counts — the anchor row belongs to its window.</p>
+</div>
+
+<div class="entry">
+  <p class="words">Any 90-day stretch with cumulative dose above 500 — a sliding window over the whole timeline.</p>
+  <pre class="qbox"><code class="q">sum(dose) &gt; 500 inside 90 days</code></pre>
+  <p class="note">With no anchor, an aggregate window slides: it asks whether such a period exists anywhere.</p>
+</div>
+
+<div class="entry">
+  <p class="words">Dose escalation: dose rose by more than 50% at some point.</p>
+  <pre class="qbox"><code class="q">rise(dose) &gt; 50%</code></pre>
+</div>
+
+<div class="entry">
+  <p class="words">Tapering: dose fell by more than 50% at some point.</p>
+  <pre class="qbox"><code class="q">fall(dose) &gt; 50%</code></pre>
+</div>
+
+<div class="entry">
+  <p class="words">Unstable inflammation: CRP spread above 50 within some five consecutive measurements.</p>
+  <pre class="qbox"><code class="q">range(crp) &gt; 50 inside 5 events</code></pre>
+</div>
+
+<div class="entry">
+  <p class="words">Untreated first year: no dispensing at all in the year after diagnosis.</p>
+  <pre class="qbox"><code class="q">count(dose) == 0 inside 365 days after 1st K50</code></pre>
+  <p class="note trap"><span class="rref">R6</span>An empty window counts as 0 — persons with a diagnosis and <em>nothing</em> afterwards match, as intended. Only persons with a K50 are evaluable.</p>
+</div>
+
+<div class="entry">
+  <p class="words">Low-dose maintenance: mean dose stayed under 10 in the 90 days after every steroid dispensing.</p>
+  <pre class="qbox"><code class="q">mean(dose) &lt; 10 inside 90 days after every H02AB</code></pre>
+  <p class="note"><span class="rref">R6</span><span class="rref">R8</span>Per-dispensing windows, all must pass; <code>mean</code> over an empty window fails rather than passing vacuously.</p>
+</div>
+
+<div class="entry">
+  <p class="words">More than two dispensings in the first six months after diagnosis.</p>
+  <pre class="qbox"><code class="q">count(dose) &gt; 2 inside 180 days after 1st K50</code></pre>
+</div>
+
+<h2>8 · Combining the building blocks</h2>
+<p class="section-intro">Real cohort definitions compose several of the pieces above. Parentheses are cheap; use them.</p>
+
+<div class="entry">
+  <p class="words">IBD patient on anti-TNF therapy.</p>
+  <pre class="qbox"><code class="q">(K50 or K51) and L04AB02</code></pre>
+</div>
+
+<div class="entry">
+  <p class="words">At least two further Crohn codes within a year after the first — early relapsing course.</p>
+  <pre class="qbox"><code class="q">min 2 of K50 inside 365 days after 1st K50</code></pre>
+  <p class="note trap"><span class="rref">R4</span><span class="rref">R7</span>The count applies to the windowed rows (<code>min 2 of (…)</code>), and the first K50 does not count itself — so this asks for two <em>additional</em> codes.</p>
+</div>
+
+<div class="entry">
+  <p class="words">Never exposed to either steroids or anti-TNF.</p>
+  <pre class="qbox"><code class="q">not (H02AB or L04AB02)</code></pre>
+</div>
+
+<div class="entry">
+  <p class="words">Colitis without any Crohn code — e.g. a clean ulcerative colitis comparison group.</p>
+  <pre class="qbox"><code class="q">0-0 of K50 and K51</code></pre>
+  <p class="note"><span class="rref">R5</span><code>0-0 of K50</code> selects persons with zero K50 codes; the conjunction then requires a colitis code.</p>
+</div>
+
+<div class="entry">
+  <p class="words">Diagnosed, then treated within a year, then relapse-free for the following year.</p>
+  <pre class="qbox"><code class="q">L04AB02 inside 365 days after 1st K50 and not (K50 inside 366 to 730 days after 1st K50)</code></pre>
+  <p class="note"><span class="rref">R7</span>Two windowed clauses joined by <code>and</code> — each clause is self-contained, so no parentheses are needed on the left, but they would not hurt.</p>
+</div>
+
+<footer class="doc">
+  <p>Run any of these against a DataFrame with a person id, a date and one or more code columns:</p>
+  <pre><code>import tquery as tq
+result = tq.tquery(df, "H02AB inside 14 days after every K50",
+                   pid="pid", date="date", cols="icd")
+result.pids   # persons matching
+result.df()   # rows, with matches marked</code></pre>
+  <p>Full language reference: <code>docs/tquery_guide.md</code> · formal spec: <code>spec/grammar.md</code>,
+  <code>spec/semantics.md</code> · backends: pandas (reference), Polars, DuckDB, R/data.table.</p>
+</footer>
+</main>
+
+</body>
+</html>
